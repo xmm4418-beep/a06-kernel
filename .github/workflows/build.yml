@@ -1,0 +1,39 @@
+name: Build Samsung A06 KernelSU
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Free Disk Space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+      - name: Checkout Source
+        uses: actions/checkout@v4
+      - name: Install Dependencies
+        run: sudo apt-get update && sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3
+      - name: Download AOSP Prebuilts
+        run: |
+          cd kernel
+          mkdir -p prebuilts/clang/host/linux-x86 prebuilts/gas prebuilts/kernel-build-tools
+          git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/platform/prebuilts/build-tools prebuilts/build-tools
+          git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/platform/prebuilts/gas/linux-x86 prebuilts/gas/linux-x86
+          git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
+          git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/platform/prebuilts/kernel-build-tools prebuilts/kernel-build-tools
+      - name: Integrate KernelSU
+        run: |
+          cd kernel-6.6
+          git clone --depth=1 https://github.com/tiann/KernelSU.git KernelSU
+          ln -sf ../KernelSU/kernel drivers/kernelsu
+          grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
+          grep -q "kernelsu" drivers/Kconfig || sed -i "/endmenu/i source \"drivers/kernelsu/Kconfig\"" drivers/Kconfig
+      - name: Build Kernel
+        run: chmod +x build_kernel.sh && ./build_kernel.sh
+      - name: Upload Kernel Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: A065F-KernelSU-Image
+          path: |
+            out/target/product/a06/obj/KLEAF_OBJ/dist/Image*
+            out/target/product/a06/obj/KLEAF_OBJ/dist/*.ko
