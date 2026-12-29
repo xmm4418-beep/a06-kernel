@@ -16,11 +16,11 @@ jobs:
       - name: Download AOSP Prebuilts
         run: |
           cd kernel
-          mkdir -p prebuilts/clang/host/linux-x86 prebuilts/gas prebuilts/kernel-build-tools
+          mkdir -p prebuilts/clang/host/linux-x86 prebuilts/gas
           git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/kernel/prebuilts/build-tools prebuilts/build-tools
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gas/linux-x86 prebuilts/gas/linux-x86
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
-          git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/kernel/prebuilts/kernel-build-tools prebuilts/kernel-build-tools
+          ln -sf build-tools prebuilts/kernel-build-tools
       - name: Integrate KernelSU
         run: |
           cd kernel-6.6
