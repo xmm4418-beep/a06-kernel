@@ -29,11 +29,11 @@ jobs:
           CLANG_DIR=$(find "$PWD/clang" -name "clang-r*" -maxdepth 1 | sort | tail -n 1)
           export PATH="$CLANG_DIR/bin:$PATH"
           cd kernel-6.6
-          cp ../kernel/kernel_device_modules-6.6/kernel/configs/o8.config arch/arm64/configs/a06_ksu.fragment
+          cp ../kernel/kernel_device_modules-6.6/kernel/configs/o8.config arch/arm64/configs/a06_ksu.config
           if [ -f ../kernel/kernel_device_modules-6.6/kernel/configs/mt6768_overlay.config ]; then
-            cat ../kernel/kernel_device_modules-6.6/kernel/configs/mt6768_overlay.config >> arch/arm64/configs/a06_ksu.fragment
+            cat ../kernel/kernel_device_modules-6.6/kernel/configs/mt6768_overlay.config >> arch/arm64/configs/a06_ksu.config
           fi
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig a06_ksu.fragment
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig a06_ksu.config
           make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz modules
       - name: Upload Kernel Image
         uses: actions/upload-artifact@v4
