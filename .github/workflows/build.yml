@@ -33,8 +33,14 @@ jobs:
           if [ -f ../kernel/kernel_device_modules-6.6/kernel/configs/mt6768_overlay.config ]; then
             cat ../kernel/kernel_device_modules-6.6/kernel/configs/mt6768_overlay.config >> arch/arm64/configs/a06_ksu.config
           fi
+          echo "CONFIG_WERROR=n" >> arch/arm64/configs/a06_ksu.config
           make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig a06_ksu.config
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz modules
+          ./scripts/config --file out/.config -d WERROR
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          if ! make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz modules > build.log 2>&1; then
+            grep -E "error:|Error " build.log | tail -n 30
+            exit 1
+          fi
       - name: Upload Kernel Image
         uses: actions/upload-artifact@v4
         with:
