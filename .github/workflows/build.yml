@@ -20,6 +20,8 @@ jobs:
           git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/kernel/prebuilts/build-tools prebuilts/build-tools
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gas/linux-x86 prebuilts/gas/linux-x86
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
+          mkdir -p prebuilts/build-tools/path/linux-x86
+          for bin in /usr/bin/*; do ln -sf "$bin" prebuilts/build-tools/path/linux-x86/ 2>/dev/null || true; done
           ln -sf build-tools prebuilts/kernel-build-tools
       - name: Integrate KernelSU
         run: |
