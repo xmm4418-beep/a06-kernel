@@ -12,17 +12,11 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v4
       - name: Install Dependencies
-        run: sudo apt-get update && sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3
-      - name: Download AOSP Prebuilts
+        run: sudo apt-get update && sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 cpio
+      - name: Download Clang Toolchain
         run: |
-          cd kernel
-          mkdir -p prebuilts/clang/host/linux-x86 prebuilts/gas
-          git clone --depth=1 -b main-kernel-build-2024 https://android.googlesource.com/kernel/prebuilts/build-tools prebuilts/build-tools
-          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gas/linux-x86 prebuilts/gas/linux-x86
-          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
-          mkdir -p prebuilts/build-tools/path/linux-x86
-          for bin in /usr/bin/*; do ln -sf "$bin" prebuilts/build-tools/path/linux-x86/ 2>/dev/null || true; done
-          ln -sf build-tools prebuilts/kernel-build-tools
+          mkdir -p clang
+          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 clang
       - name: Integrate KernelSU
         run: |
           cd kernel-6.6
@@ -30,12 +24,21 @@ jobs:
           ln -sf ../KernelSU/kernel drivers/kernelsu
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu" drivers/Kconfig || sed -i "/endmenu/i source \"drivers/kernelsu/Kconfig\"" drivers/Kconfig
-      - name: Build Kernel
-        run: chmod +x build_kernel.sh && ./build_kernel.sh
+      - name: Build Kernel Direct Make
+        run: |
+          CLANG_DIR=$(find "$PWD/clang" -name "clang-r*" -maxdepth 1 | sort | tail -n 1)
+          export PATH="$CLANG_DIR/bin:$PATH"
+          cd kernel-6.6
+          cp ../kernel/kernel_device_modules-6.6/kernel/configs/o8.config arch/arm64/configs/a06_ksu.fragment
+          if [ -f ../kernel/kernel_device_modules-6.6/kernel/configs/mt6768_overlay.config ]; then
+            cat ../kernel/kernel_device_modules-6.6/kernel/configs/mt6768_overlay.config >> arch/arm64/configs/a06_ksu.fragment
+          fi
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig a06_ksu.fragment
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz modules
       - name: Upload Kernel Image
         uses: actions/upload-artifact@v4
         with:
           name: A065F-KernelSU-Image
           path: |
-            out/target/product/a06/obj/KLEAF_OBJ/dist/Image*
-            out/target/product/a06/obj/KLEAF_OBJ/dist/*.ko
+            kernel-6.6/out/arch/arm64/boot/Image*
+            kernel-6.6/out/**/*.ko
